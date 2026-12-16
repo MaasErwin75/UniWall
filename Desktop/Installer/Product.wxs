@@ -1,0 +1,56 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Uniwall" Manufacturer="Uniwall" Version="$(var.ProductVersion)"
+           UpgradeCode="F186C47B-6267-4DBD-AC36-A9F653EE40F8" Language="1033" Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Uniwall is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="UniwallIcon.exe" SourceFile="$(var.ProductIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="UniwallIcon.exe" />
+    <Property Id="ARPCOMMENTS" Value="UniFi firewall monitoring with a bundled Windows runtime and Vector syslog collector." />
+    <Property Id="UNIWALL_GATEWAY" Secure="yes" />
+    <Property Id="UNIWALL_SITE" Secure="yes" />
+    <Property Id="UNIWALL_SYSLOG_FILE" Secure="yes" />
+    <Property Id="UNIWALL_LISTEN_IP" Secure="yes" />
+    <Property Id="UNIWALL_LISTEN_PORT" Secure="yes" />
+    <Property Id="UNIWALL_SENDERS" Secure="yes" />
+    <Property Id="UNIWALL_WAN_INTERFACES" Secure="yes" />
+    <Property Id="UNIWALL_TLS_SHA256" Secure="yes" />
+    <Property Id="UNIWALL_VLANS" Secure="yes" />
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.SetupNotice)" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Uniwall">
+        <Component Id="Application" Guid="*">
+          <File Id="UniwallExecutable" Source="$(var.PayloadDir)\Uniwall.exe" KeyPath="yes">
+            <Shortcut Id="UniwallStartMenu" Directory="ProgramMenuFolder" Name="Uniwall"
+                      WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="UniwallIcon.exe" IconIndex="0" />
+          </File>
+        </Component>
+        <Component Id="Documentation" Guid="*">
+          <File Source="$(var.PayloadDir)\README.md" KeyPath="yes" />
+        </Component>
+        <Component Id="DeploymentSettings" Guid="*" Bitness="always64">
+          <RegistryKey Root="HKLM" Key="Software\Uniwall\Deployment">
+            <RegistryValue Name="GatewayUrl" Value="[UNIWALL_GATEWAY]" Type="string" KeyPath="yes" />
+            <RegistryValue Name="Site" Value="[UNIWALL_SITE]" Type="string" />
+            <RegistryValue Name="SyslogFile" Value="[UNIWALL_SYSLOG_FILE]" Type="string" />
+            <RegistryValue Name="ListenAddress" Value="[UNIWALL_LISTEN_IP]" Type="string" />
+            <RegistryValue Name="ListenPort" Value="[UNIWALL_LISTEN_PORT]" Type="string" />
+            <RegistryValue Name="GatewaySenders" Value="[UNIWALL_SENDERS]" Type="string" />
+            <RegistryValue Name="WanInterfaces" Value="[UNIWALL_WAN_INTERFACES]" Type="string" />
+            <RegistryValue Name="CertificateSha256" Value="[UNIWALL_TLS_SHA256]" Type="string" />
+            <RegistryValue Name="Vlans" Value="[UNIWALL_VLANS]" Type="string" />
+          </RegistryKey>
+        </Component>
+        <Directory Id="VECTORDIR" Name="Vector" />
+        <Directory Id="NOTICESDIR" Name="Notices" />
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Main" Title="Uniwall" Level="1">
+      <ComponentRef Id="Application" />
+      <ComponentRef Id="Documentation" />
+      <ComponentRef Id="DeploymentSettings" />
+      <Files Directory="VECTORDIR" Include="$(var.PayloadDir)\Vector\**" />
+      <Files Directory="NOTICESDIR" Include="$(var.PayloadDir)\Notices\**" />
+    </Feature>
+  </Package>
+</Wix>
