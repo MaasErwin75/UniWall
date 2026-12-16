@@ -11,11 +11,31 @@ internal sealed class HelpForm : Form
         StartPosition = FormStartPosition.CenterParent;
         Size = new Size(720, 600);
         MinimumSize = new Size(520, 390);
-        AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 10);
-        BackColor = Color.FromArgb(23, 34, 52);
+        AutoScaleMode = AutoScaleMode.Font;
+        BackColor = DialogStyle.Background;
+        ForeColor = DialogStyle.Text;
 
-        var tabs = new TabControl { Dock = DockStyle.Fill };
+        var tabs = new TabControl
+        {
+            Dock = DockStyle.Fill, DrawMode = TabDrawMode.OwnerDrawFixed,
+            Padding = new Point(14, 8), Margin = Padding.Empty
+        };
+        tabs.DrawItem += (_, args) =>
+        {
+            bool selected = (args.State & DrawItemState.Selected) != 0;
+            using var background = new SolidBrush(selected ? DialogStyle.Surface : DialogStyle.Background);
+            args.Graphics.FillRectangle(background, args.Bounds);
+            TextRenderer.DrawText(args.Graphics, tabs.TabPages[args.Index].Text, tabs.Font, args.Bounds,
+                selected ? DialogStyle.Text : DialogStyle.MutedText,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            if (selected)
+            {
+                using var accent = new Pen(DialogStyle.Link, 2);
+                args.Graphics.DrawLine(accent, args.Bounds.Left + 2, args.Bounds.Bottom - 2, args.Bounds.Right - 2, args.Bounds.Bottom - 2);
+            }
+            if ((args.State & DrawItemState.Focus) != 0) args.DrawFocusRectangle();
+        };
         tabs.TabPages.Add(Page("Getting started", """
             Open Settings and choose a feed.
 
@@ -64,7 +84,8 @@ internal sealed class HelpForm : Form
             Text = "Visit Emcom Consulting BV",
             Dock = DockStyle.Bottom,
             Height = Font.Height + 12,
-            Padding = new Padding(6, 0, 0, 0),
+            Padding = new Padding(16, 0, 0, 0),
+            LinkColor = DialogStyle.Link, ActiveLinkColor = DialogStyle.Text, VisitedLinkColor = DialogStyle.Link,
             TextAlign = ContentAlignment.MiddleLeft
         };
         company.LinkClicked += (_, _) => Launch("https://www.emcom.be");
@@ -75,13 +96,18 @@ internal sealed class HelpForm : Form
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.Controls.Add(tabs, 0, 0);
 
-        var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
-        var close = new Button { Text = "Close", DialogResult = DialogResult.Cancel, AutoSize = true };
+        var buttons = new FlowLayoutPanel
+        {
+            AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft,
+            Margin = Padding.Empty, Padding = new Padding(0, 8, 0, 0)
+        };
+        var close = DialogStyle.Button("Close", primary: true);
+        close.DialogResult = DialogResult.Cancel;
         buttons.Controls.Add(close);
         var guidePath = Path.Combine(AppContext.BaseDirectory, "README.md");
         if (File.Exists(guidePath))
         {
-            var guide = new Button { Text = "Deployment guide", AutoSize = true };
+            var guide = DialogStyle.Button("Deployment guide");
             guide.Click += (_, _) => Launch("notepad.exe", guidePath);
             buttons.Controls.Add(guide);
         }
@@ -103,14 +129,16 @@ internal sealed class HelpForm : Form
 
     private static TabPage Page(string title, string text)
     {
-        var page = new TabPage(title);
-        page.Controls.Add(new RichTextBox
+        var page = new TabPage(title) { BackColor = DialogStyle.Surface, ForeColor = DialogStyle.Text };
+        var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 14, 14, 14) };
+        body.Controls.Add(new RichTextBox
         {
             Dock = DockStyle.Fill, ReadOnly = true, ScrollBars = RichTextBoxScrollBars.Vertical,
-            BorderStyle = BorderStyle.None, BackColor = Color.FromArgb(16, 23, 36),
-            ForeColor = Color.FromArgb(229, 238, 250), DetectUrls = false,
+            BorderStyle = BorderStyle.None, BackColor = DialogStyle.Surface,
+            ForeColor = DialogStyle.Text, DetectUrls = false,
             AccessibleName = title, Text = text
         });
+        page.Controls.Add(body);
         return page;
     }
 }

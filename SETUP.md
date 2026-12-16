@@ -1,4 +1,4 @@
-# Uniwall 1.0.1 for Windows
+# Uniwall 1.0.2 for Windows
 
 The x64 MSI installs the Uniwall desktop application, its .NET runtime, and Vector 0.64.0. Interactive setup identifies Vector. Open **Uniwall** from the Start menu. You can run the MSI over a previous Uniwall installation. Uniwall continues to use your saved profile.
 
@@ -7,13 +7,13 @@ The x64 MSI installs the Uniwall desktop application, its .NET runtime, and Vect
 Run Windows Installer as administrator.
 
 ```powershell
-msiexec.exe /i ".\Uniwall-1.0.1-x64.msi" /qn /norestart
+msiexec.exe /i ".\Uniwall-1.0.2-x64.msi" /qn /norestart
 ```
 
 Add any applicable deployment properties. This example uses documentation-only addresses and must be adapted before deployment.
 
 ```powershell
-msiexec.exe /i ".\Uniwall-1.0.1-x64.msi" /qn /norestart UNIWALL_GATEWAY="https://192.0.2.1" UNIWALL_SITE="default" UNIWALL_LISTEN_IP="192.0.2.20" UNIWALL_LISTEN_PORT=5514 UNIWALL_SENDERS="192.0.2.1" UNIWALL_WAN_INTERFACES="eth1,eth2" 'UNIWALL_VLANS="198.51.100.0/24 Office;203.0.113.0/24 Guest"'
+msiexec.exe /i ".\Uniwall-1.0.2-x64.msi" /qn /norestart UNIWALL_GATEWAY="https://192.0.2.1" UNIWALL_SITE="default" UNIWALL_LISTEN_IP="192.0.2.20" UNIWALL_LISTEN_PORT=5514 UNIWALL_SENDERS="192.0.2.1" UNIWALL_WAN_INTERFACES="eth1,eth2" 'UNIWALL_VLANS="198.51.100.0/24 Office;203.0.113.0/24 Guest"'
 ```
 
 | Property | Value |

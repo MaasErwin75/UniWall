@@ -19,28 +19,36 @@ internal sealed class SettingsForm : Form
     {
         _settings = settings.Copy();
         Text = "Uniwall settings";
-        Width = 775;
-        Height = 820;
-        MinimumSize = new Size(690, 640);
+        ClientSize = new Size(790, 760);
+        MinimumSize = new Size(690, 480);
         StartPosition = FormStartPosition.CenterParent;
         Font = new Font("Segoe UI", 10);
-        BackColor = Color.FromArgb(23, 34, 52);
-        ForeColor = Color.WhiteSmoke;
+        AutoScaleMode = AutoScaleMode.Font;
+        BackColor = DialogStyle.Background;
+        ForeColor = DialogStyle.Text;
 
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        Controls.Add(layout);
+
+        var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Margin = Padding.Empty };
         var fields = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(18),
-            AutoScroll = true
+            Dock = DockStyle.Top, ColumnCount = 2, Padding = new Padding(18, 14, 18, 10),
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink
         };
-        fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 164));
+        fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 186));
         fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        Controls.Add(fields);
-        fields.Controls.Add(new Label
+        scroll.Controls.Add(fields);
+        layout.Controls.Add(scroll, 0, 0);
+        var intro = new Label
         {
             Text = "To use bundled Vector, set its LAN IP and allowed senders. An existing JSONL file takes priority.",
-            AutoSize = true, Margin = new Padding(0, 0, 0, 12)
-        }, 0, 0);
-        fields.SetColumnSpan(fields.GetControlFromPosition(0, 0)!, 2);
+            AutoSize = true, ForeColor = DialogStyle.MutedText, Margin = new Padding(0, 0, 0, 12)
+        };
+        fields.Controls.Add(intro, 0, 0);
+        fields.SetColumnSpan(intro, 2);
 
         _syslog.Text = settings.SyslogFile ?? "";
         _address.Text = settings.ListenAddress;
@@ -68,7 +76,10 @@ internal sealed class SettingsForm : Form
         _certificate.PlaceholderText = "Paste a verified fingerprint";
         _vlans.Multiline = true;
         _vlans.ScrollBars = ScrollBars.Vertical;
-        _vlans.Height = 154;
+        _vlans.Height = 150;
+        _vlans.MinimumSize = new Size(0, 150);
+        _vlans.AcceptsReturn = true;
+        _vlans.WordWrap = false;
         _vlans.Lines = settings.Vlans.Select(vlan => $"{vlan.Cidr} {vlan.Name}").ToArray();
 
         Add(fields, 1, "Existing JSONL file", _syslog);
@@ -83,14 +94,24 @@ internal sealed class SettingsForm : Form
         credentials.Controls.Add(new Label { AutoSize = true, Text = keyStatus, Margin = new Padding(0, 5, 15, 0) });
         credentials.Controls.Add(_clearKey);
         fields.Controls.Add(credentials, 1, 9);
-        fields.Controls.Add(new Label
+        var keyHint = new Label
         {
             AutoSize = true,
             Text = "UniFi Network → Integrations → Create New API Key (under Control Plane on some versions).",
-            Margin = new Padding(0, 5, 0, 9)
-        }, 1, 10);
+            ForeColor = DialogStyle.MutedText, Margin = new Padding(3, 5, 0, 9)
+        };
+        fields.Controls.Add(keyHint, 1, 10);
+        void WrapHints()
+        {
+            int width = Math.Max(1, scroll.ClientSize.Width - fields.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth);
+            intro.MaximumSize = new Size(width, 0);
+            keyHint.MaximumSize = new Size(Math.Max(1, width - (int)fields.ColumnStyles[0].Width - keyHint.Margin.Horizontal), 0);
+        }
+        scroll.SizeChanged += (_, _) => WrapHints();
+        Shown += (_, _) => WrapHints();
         Add(fields, 11, "TLS certificate SHA-256", _certificate);
-        var fetch = new Button { AutoSize = true, Text = "Get TLS fingerprint" };
+        var fetch = DialogStyle.Button("Get TLS fingerprint");
+        fetch.Margin = new Padding(3, 4, 10, 4);
         fetch.Click += async (_, _) => await FetchFingerprint(fetch);
         var certificateActions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true };
         certificateActions.Controls.AddRange([fetch, _certificatePreview, _clearCertificate]);
@@ -99,31 +120,39 @@ internal sealed class SettingsForm : Form
         _clearCertificate.CheckedChanged += (_, _) => UpdateCertificatePreview();
         _gateway.TextChanged += (_, _) => UpdateCertificatePreview();
         UpdateCertificatePreview();
-        Add(fields, 13, "VLANs (CIDR and name)", _vlans, 158);
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, Height = 42 };
-        var save = new Button { Text = "Save", Width = 90, BackColor = Color.FromArgb(47, 85, 100), FlatStyle = FlatStyle.Flat };
-        var cancel = new Button { Text = "Cancel", Width = 90, DialogResult = DialogResult.Cancel, FlatStyle = FlatStyle.Flat };
+        Add(fields, 13, "VLANs (CIDR and name)", _vlans);
+        var actions = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft,
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Margin = Padding.Empty, Padding = new Padding(18, 6, 18, 14)
+        };
+        var save = DialogStyle.Button("Save", primary: true);
+        var cancel = DialogStyle.Button("Cancel");
+        cancel.DialogResult = DialogResult.Cancel;
         save.Click += (_, _) => Save();
-        var test = new Button { AutoSize = true, Text = "Test sources" };
-        var import = new Button { AutoSize = true, Text = "Import JSON" };
-        var export = new Button { AutoSize = true, Text = "Export parts" };
+        var test = DialogStyle.Button("Test sources");
+        var import = DialogStyle.Button("Import JSON");
+        var export = DialogStyle.Button("Export parts");
         test.Click += async (_, _) => await TestSources(test);
         import.Click += (_, _) => RunSettingsAction(ImportPart);
         export.Click += (_, _) => RunSettingsAction(ExportParts);
         actions.Controls.AddRange([save, cancel, test, export, import]);
-        fields.Controls.Add(actions, 1, 14);
+        layout.Controls.Add(actions, 0, 1);
         AcceptButton = save;
         CancelButton = cancel;
     }
 
-    private static void Add(TableLayoutPanel panel, int row, string label, Control field, int height = 37)
+    private static void Add(TableLayoutPanel panel, int row, string label, Control field)
     {
-        while (panel.RowStyles.Count <= row) panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        panel.RowStyles[row] = new RowStyle(SizeType.Absolute, height);
-        panel.Controls.Add(new Label { Text = label, AutoSize = true, Margin = new Padding(0, 6, 0, 0) }, 0, row);
+        panel.Controls.Add(new Label { Text = label, AutoSize = true, Margin = new Padding(0, 8, 8, 0) }, 0, row);
         field.Dock = DockStyle.Top;
-        field.BackColor = Color.FromArgb(16, 23, 36);
-        field.ForeColor = Color.WhiteSmoke;
+        field.Margin = new Padding(3, 4, 0, 7);
+        field.BackColor = DialogStyle.Surface;
+        field.ForeColor = DialogStyle.Text;
+        field.AccessibleName = label;
+        if (field is TextBoxBase input) input.BorderStyle = BorderStyle.FixedSingle;
+        if (field is NumericUpDown number) number.BorderStyle = BorderStyle.FixedSingle;
         panel.Controls.Add(field, 1, row);
     }
 
